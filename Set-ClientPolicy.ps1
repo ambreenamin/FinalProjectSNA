@@ -17,25 +17,49 @@ if (-not $principal.IsInRole(
     exit
 }
 
+
 # Create LabAdmin account if it does not exist
 if (-not (Get-LocalUser -Name "LabAdmin" -ErrorAction SilentlyContinue)) {
 
     Write-Host "Creating LabAdmin account..." -ForegroundColor Yellow
 
-    $Password = Read-Host "Enter password for LabAdmin" -AsSecureString
+    do {
+        $Password = Read-Host "Enter a strong password for LabAdmin" -AsSecureString
 
-    New-LocalUser -Name "LabAdmin" `
-        -Password $Password `
-        -FullName "Office Lab Administrator" `
-        -Description "Local account for FinalProjectSNA"
+        $PlainPassword = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($Password)
+        try {
+            $PasswordLength = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($PlainPassword).Length
+        }
+        finally {
+            [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($PlainPassword)
+        }
 
-    Add-LocalGroupMember -Group "Users" -Member "LabAdmin"
+        if ($PasswordLength -lt 10) {
+            Write-Host "Password must contain at least 10 characters. Try again." -ForegroundColor Red
+        }
 
-    Write-Host "LabAdmin account created successfully!" -ForegroundColor Green
+    } while ($PasswordLength -lt 10)
+
+    try {
+        New-LocalUser -Name "LabAdmin" `
+            -Password $Password `
+            -FullName "Office Lab Administrator" `
+            -Description "Local account for FinalProjectSNA" `
+            -ErrorAction Stop
+
+        Add-LocalGroupMember -Group "Users" -Member "LabAdmin" -ErrorAction Stop
+
+        Write-Host "LabAdmin account created successfully!" -ForegroundColor Green
+    }
+    catch {
+        Write-Host "Account creation failed: $($_.Exception.Message)" -ForegroundColor Red
+        throw
+    }
 }
 else {
     Write-Host "LabAdmin account already exists." -ForegroundColor Yellow
 }
+
 
 # Wallpaper settings
 $WallpaperURL = "https://raw.githubusercontent.com/ambreenamin/FinalProjectSNA/main/wallpaper.jpg"
