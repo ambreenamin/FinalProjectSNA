@@ -48,8 +48,13 @@ public class Wallpaper {
 [Wallpaper]::SystemParametersInfo(20, 0, $WallpaperPath, 3) | Out-Null
 
 # Local password policies
-net accounts /minpwlen:10
-net accounts /maxpwage:90
-net accounts /uniquepw:5
+$NetExe = "$env:windir\System32\net.exe"
 
-Write-Host "Client Policies Applied Successfully!" -ForegroundColor Green
+& $NetExe accounts /minpwlen:10 /maxpwage:90 /uniquepw:5
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Password policy configuration failed!"
+}
+
+Write-Host "Password policy applied successfully!"
+
