@@ -17,6 +17,26 @@ if (-not $principal.IsInRole(
     exit
 }
 
+# Create LabAdmin account if it does not exist
+if (-not (Get-LocalUser -Name "LabAdmin" -ErrorAction SilentlyContinue)) {
+
+    Write-Host "Creating LabAdmin account..." -ForegroundColor Yellow
+
+    $Password = Read-Host "Enter password for LabAdmin" -AsSecureString
+
+    New-LocalUser -Name "LabAdmin" `
+        -Password $Password `
+        -FullName "Office Lab Administrator" `
+        -Description "Local account for FinalProjectSNA"
+
+    Add-LocalGroupMember -Group "Users" -Member "LabAdmin"
+
+    Write-Host "LabAdmin account created successfully!" -ForegroundColor Green
+}
+else {
+    Write-Host "LabAdmin account already exists." -ForegroundColor Yellow
+}
+
 # Wallpaper settings
 $WallpaperURL = "https://raw.githubusercontent.com/ambreenamin/FinalProjectSNA/main/wallpaper.jpg"
 $WallpaperPath = "$env:ProgramData\OfficeWallpaper.jpg"
@@ -47,6 +67,8 @@ public class Wallpaper {
 
 [Wallpaper]::SystemParametersInfo(20, 0, $WallpaperPath, 3) | Out-Null
 
+Write-Host "Wallpaper applied successfully!" -ForegroundColor Green
+
 # Local password policies
 $NetExe = "$env:windir\System32\net.exe"
 
@@ -56,5 +78,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "Password policy configuration failed!"
 }
 
-Write-Host "Password policy applied successfully!"
+Write-Host "Password policy applied successfully!" -ForegroundColor Green
 
+Write-Host "Client Policy Setup Completed!" -ForegroundColor Cyan
